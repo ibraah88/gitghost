@@ -13,20 +13,32 @@ computer vision, lightweight AI models and procedural graphics.
 
 ## Project status
 
-The Python package and CLI are available from source. The CLI displays help
-and version information. Portrait segmentation, rendering, animation and
-media export are planned.
+GitGhost can extract a portrait into a transparent PNG on the CPU. The Python
+API also returns a continuous alpha matte. Banner rendering, animation and
+video export remain planned.
+
+![Jessica Watkins before and after local matting](docs/examples/watkins.jpg)
+
+[Jessica Watkins, NASA](https://commons.wikimedia.org/wiki/File:Jessica_Watkins_official_portrait.jpg).
+Original on the left, GitGhost extraction over navy on the right.
+[More examples and limitations](docs/matting.md).
 
 ## Model evaluation
 
-The research prototype uses MODNet (25,888,640-byte ONNX checkpoint) with
+We retained MODNet FP32 for continuous portrait alpha. In the
+[comparison and reproducible benchmark](docs/research/modern-model-challengers.md),
+BiRefNet-V2 Lite improved difficult silhouettes but returned segmentation
+scores. PP-MattingV2 was faster and sometimes leaked background fragments.
+Revisit the choice when rendered portraits reveal a concrete need.
+
+The original research prototype used MODNet (25,888,640-byte ONNX checkpoint) with
 ONNX Runtime 1.32.0 on an Apple M4 Pro, macOS ARM64, CPUExecutionProvider
 and four intra-op threads. Across 300 warm calls, median inference was
 **81.78 ms** and p95 was **91.67 ms**. Peak process RSS reached **485.6 MiB**.
 
 These [research measurements](docs/research/portrait-segmentation.md) cover
-model execution separately from image preparation and export. End-to-end
-production performance remains unmeasured.
+model execution separately from image preparation and export. See the
+[full pipeline measurements](docs/matting.md#performance) for PNG export costs.
 
 ## Getting started
 
@@ -42,6 +54,20 @@ uv run gitghost --version
 
 Running `uv run gitghost` without arguments also shows help.
 The module entry point is `uv run python -m gitghost --help`.
+
+### Extract a portrait
+
+Download the verified Apache-2.0 MODNet checkpoint once, then run locally.
+
+```bash
+uv run gitghost models download
+uv run --offline gitghost matte portrait.jpg --output portrait.png --alpha-output alpha.png
+```
+
+Omit `--alpha-output` if you only need the cutout. Choose new PNG filenames.
+Use a single-frame JPEG or PNG up to 16 megapixels, 8192 pixels per side
+and 4:1 in either direction. The CLI never fetches missing weights during
+matting. See [model provenance, cache and privacy](docs/matting.md).
 
 ## Design principles
 
@@ -88,6 +114,8 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pyright
 uv run pytest
+uv run gitghost models download
+uv run pytest tests/integration_modnet.py
 uv build
 ```
 

@@ -1,8 +1,14 @@
 # Architecture
 
-M0 provides two entry points to the same Typer application. Both read the
-installed package version from distribution metadata. The CLI accepts no
-portrait input and performs no inference. The design below describes future work.
+Both CLI entry points use the same Typer application. The explicit
+`models download` command checks and populates the per-user cache.
+`matte` creates a CPU session from verified bytes and decodes the image
+locally. A single forward pass produces a soft matte. The Python API returns
+oriented RGBA and full-resolution float32 alpha so downstream stages can reuse
+the result. Only the CLI writes files. See [local matting](matting.md).
+
+The first three stages below are implemented for still portraits. Visual
+representation through animated media export remain planned.
 
 ## Planned data flow
 
@@ -29,8 +35,8 @@ Media export
 - **Vision engine** — Normalize orientation, dimensions and color, then map
   the segmentation mask back to portrait coordinates.
 - **Local inference runtime** — Load model weights, prepare model-specific
-  inputs and execute segmentation locally. Model and runtime selection
-  remain open pending quality, licensing and resource measurements.
+  inputs and execute segmentation locally. M1.2 uses MODNet and ONNX Runtime CPU.
+  The [decision](decisions/0001-local-inference-strategy.md) remains proposed.
 - **Rendering engine** — Use portrait colors and the mask to build a visual
   representation, initially a set of particles. Render a static reconstruction
   independently of the model that produced the mask.
@@ -43,6 +49,15 @@ Media export
 - **CLI and Python API** — Keep argument parsing, terminal output and exit
   codes in the CLI. Expose processing through Python functions as each stage
   becomes usable.
+
+## Maintaining the model
+
+MODNet upstream activity is limited. GitGhost loads a pinned ONNX graph
+without executing upstream Python. Keep the [verified second source](matting.md#model-provenance)
+and digest available, and run the numerical regression test before changing
+the runtime. A replacement must address an observed rendering problem.
+The [challenger comparison](research/modern-model-challengers.md) records
+the quality and performance trade-offs.
 
 ## Design constraints
 

@@ -1,9 +1,12 @@
 # Roadmap
 
 M0 passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50515078556) on Linux, macOS and Windows.
-M1.1 is experimental. The [CPU benchmark](research/portrait-segmentation.md)
-informs a [proposed inference strategy](decisions/0001-local-inference-strategy.md).
-M1.2 integration and M2–M6 remain planned. No models ship in the package.
+M1.1 [research](research/portrait-segmentation.md) is complete.
+M1.2 [local portrait matting](matting.md) uses MODNet after the
+[challenger review](research/modern-model-challengers.md). CI exercises the
+real model on Linux, Windows and macOS. The
+[inference decision](decisions/0001-local-inference-strategy.md) remains
+proposed. M2–M6 are planned. Model weights are acquired separately.
 
 | Milestone | Scope |
 |---|---|

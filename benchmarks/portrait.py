@@ -17,7 +17,9 @@ MODELS = ("modnet", "u2netp", "u2net_human_seg")
 ASSETS = json.loads(Path(__file__).with_name("assets.json").read_text())
 
 
-def verify(name: str, download: bool) -> None:
+def verify(
+    name: str, download: bool, assets: dict[str, dict[str, str]] = ASSETS
+) -> None:
     path = Path(name)
     if download and not path.exists():
         subprocess.run(
@@ -26,14 +28,14 @@ def verify(name: str, download: bool) -> None:
                 "-fsSL",
                 "--max-filesize",
                 "200000000",
-                ASSETS[name]["url"],
+                assets[name]["url"],
                 "-o",
                 name,
             ],
             check=True,
         )
     with path.open("rb") as stream:
-        if hashlib.file_digest(stream, "sha256").hexdigest() != ASSETS[name]["sha256"]:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != assets[name]["sha256"]:
             raise ValueError(f"Unexpected digest for {name}")
 
 

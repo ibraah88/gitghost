@@ -1,0 +1,65 @@
+"""Explicit real-model suite. A missing or corrupt checkpoint fails the run."""
+
+import os
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+from PIL import Image, ImageDraw
+from typer.testing import CliRunner
+
+from gitghost.cli import app
+from gitghost.matting import PortraitMatte
+
+
+def test_offline_modnet(tmp_path: Path) -> None:
+    path = tmp_path / "portrait.png"
+    original = Image.new("RGBA", (161, 205), "navy")
+    draw = ImageDraw.Draw(original)
+    draw.ellipse((35, 15, 125, 140), fill="tan")
+    draw.ellipse((0, 135, 160, 260), fill="orange")
+    original.putpixel((80, 80), (0, 0, 0, 0))
+    original.save(path)
+    output = tmp_path / "cut.png"
+    mask = tmp_path / "alpha.png"
+    with patch("socket.socket.connect", side_effect=AssertionError("network access")):
+        engine = PortraitMatte()
+        image, alpha = engine.matte(path)
+        assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"
+        assert alpha.shape == (205, 161) and alpha.dtype == np.float32
+        assert alpha[80, 80] == 0 and 0 <= alpha.min() <= alpha.max() <= 1
+        assert np.any((alpha > 0) & (alpha < 1))
+        np.testing.assert_allclose(engine.matte(path)[1], alpha, atol=1e-5)
+        result = CliRunner().invoke(
+            app, ["matte", str(path), "-o", str(output), "--alpha-output", str(mask)]
+        )
+        assert result.exit_code == 0, result.output
+    with Image.open(output) as rgba, Image.open(mask) as gray:
+        assert rgba.mode == "RGBA" and gray.mode == "L"
+        assert rgba.size == gray.size == original.size
+        assert rgba.getchannel("A").tobytes() == gray.tobytes()
+        np.testing.assert_allclose(
+            np.asarray(gray, dtype=np.float32),
+            np.asarray(image.getchannel("A"), dtype=np.float32),
+            atol=1,
+            rtol=0,
+        )
+
+
+def test_reference_matte(tmp_path: Path) -> None:
+    """NASA Watkins photo, left half of the credited README comparison."""
+    example = Path(__file__).resolve().parents[1] / "docs/examples/watkins.jpg"
+    path = tmp_path / "watkins.png"
+    with Image.open(example) as pair:
+        pair.crop((0, 0, 320, 400)).save(path)
+    _, alpha = PortraitMatte().matte(path)
+    # ORT 1.32.0, macOS ARM64. Compare mean opacity per spatial cell.
+    expected = [
+        [0.0000, 0.3696, 0.6022, 0.0000],
+        [0.0021, 0.5389, 0.8384, 0.0723],
+        [0.4414, 0.9999, 0.9999, 0.6689],
+        [0.6179, 0.9021, 0.9671, 0.7604],
+    ]
+    np.testing.assert_allclose(
+        alpha.reshape(4, 100, 4, 80).mean(axis=(1, 3)), expected, atol=0.01, rtol=0
+    )

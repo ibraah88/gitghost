@@ -7,7 +7,16 @@
 GitGhost needs a single portrait matte before procedural rendering. A missing
 strand or background patch can become a visible cluster of particles. Reusing
 one matte makes warm throughput less important than useful boundaries, first
-call cost and memory. No production inference ships with this decision.
+call cost and memory. The M1.2 branch implements a local trial.
+
+## M1.2 evidence
+
+The [upstream ONNX file and the pinned mirror](../matting.md#model-provenance)
+are byte-identical. Local tests exercise acquisition, continuous alpha, PNG
+output and CPU inference with network access denied. CI requires real inference on three platforms.
+Independent privacy checks on Linux and Windows and reference-quality
+evaluation remain open.
+The experimental CLI is available from source pending those gates.
 
 ## Decision under evaluation
 
@@ -18,14 +27,15 @@ Make downloads explicit, show size and license, verify the digest before
 session creation and allow a local file for offline use. Avoid implicit
 network fallback. Never upload portraits or log their paths.
 
-MODNet had the lowest measured peak RSS and first-call median. It retained
+In the original M1.1 trial, MODNet had the lowest measured peak RSS and first-call median. It retained
 fine hair and the uniform cap better than P, which won on warm latency and
 download size. Human offered a clean group silhouette but removed a prop and
 cost more memory. Standard U²-Net duplicates the saliency question at greater
-size. BiRefNet Lite is the next challenger if matte quality fails. Its
-reference implementation needs a separate export and parity study. Larger
-variants, BRIA and RVM add download, licensing or temporal complexity. Keep
-PyTorch for reference work. Revisit acceleration only after profiling.
+size. The [follow-up comparison](../research/modern-model-challengers.md)
+supports retaining MODNet FP32 for v0.1.0. Reconsider BiRefNet-V2 Lite for
+silhouette quality or PP-MattingV2 for performance only when rendering
+demonstrates a need. Limited upstream activity makes verified source
+availability and numerical regression checks important for runtime upgrades.
 
 ## M1.2 scope and acceptance gates
 
@@ -41,8 +51,8 @@ PyTorch for reference work. Revisit acceleration only after profiling.
 4. Review licensed edge cases including tight curls, true profiles, backlight,
    empty scenes and overlapping people. Obtain reference mattes for boundary
    and alpha error measurements. Specify behavior for unsupported scenes.
-5. Reassess the decision before exposing a public command. Keep rendering,
+5. Reassess before releasing the experimental command. Keep rendering,
    animation, alternate runtimes and automatic model selection out of scope.
 
-The five-image review supports a prototype. It cannot establish population
+The visual review supports a prototype. It cannot establish population
 accuracy, actual particle quality, platform parity or a memory guarantee.

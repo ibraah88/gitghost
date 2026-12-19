@@ -28,6 +28,17 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pyright
       - run: uv run pytest
+      - name: Locate pinned model
+        id: model
+        shell: bash
+        run: |
+          uv run python -c "from gitghost.model import model_path, SHA256; print('path=' + str(model_path())); print('sha=' + SHA256)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ steps.model.outputs.path }}
+          key: modnet-${{ runner.os }}-${{ steps.model.outputs.sha }}
+      - run: uv run gitghost models download
+      - run: uv run pytest tests/integration_modnet.py
       - run: uv build
       - name: Test installed wheel outside the checkout
         shell: bash

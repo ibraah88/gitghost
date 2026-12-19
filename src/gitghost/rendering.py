@@ -180,7 +180,7 @@ def _sprites(options: RenderOptions) -> ByteArray:
     return np.stack(digits)
 
 
-def rasterize(particles: Particles) -> Image.Image:
+def rasterize_indexed(particles: Particles) -> Image.Image:
     """Stamp light sprites and colorize a two-scale bloom."""
     options = particles.options
     w, h = particles.size
@@ -205,7 +205,12 @@ def rasterize(particles: Particles) -> Image.Image:
     colors = bg + (fg - bg) * np.minimum(ramp * 1.45, 1)
     colors += (255 - fg) * np.maximum(0, (ramp - 0.7) / 0.3) ** 1.5
     result.putpalette(colors.clip(0, 255).astype(np.uint8).tobytes())
-    return result.convert("RGB")
+    return result
+
+
+def rasterize(particles: Particles) -> Image.Image:
+    """Return the static RGB artwork."""
+    return rasterize_indexed(particles).convert("RGB")
 
 
 def render(

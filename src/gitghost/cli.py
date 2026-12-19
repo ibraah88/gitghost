@@ -9,7 +9,8 @@ from PIL import Image
 
 from gitghost import __version__
 from gitghost.model import download_model
-from gitghost.rendering import RenderOptions, Style, render
+from gitghost.motion import AnimationOptions, Effect, Motion, save_gif
+from gitghost.rendering import RenderOptions, Style, extract_features, render, sample
 
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
 models = typer.Typer(help="Manage the local MODNet checkpoint.")
@@ -42,12 +43,12 @@ def download() -> None:
     typer.echo(f"Verified MODNet (Apache-2.0): {path}")
 
 
-def _check_outputs(paths: list[Path]) -> None:
+def _check_outputs(paths: list[Path], suffix: str = ".png") -> None:
     if len({p.resolve() for p in paths}) != len(paths):
         raise ValueError("Choose distinct output paths.")
     for path in paths:
-        if path.suffix.lower() != ".png" or not path.parent.is_dir():
-            raise ValueError("Choose a .png file in an existing directory.")
+        if path.suffix.lower() != suffix or not path.parent.is_dir():
+            raise ValueError(f"Choose a {suffix} file in an existing directory.")
         if path.exists() or path.is_symlink():
             raise ValueError(f"Output already exists: {path}")
 
@@ -114,6 +115,35 @@ def render_portrait(
         image, alpha = PortraitMatte().matte(portrait)
         artwork = render(image, alpha, options)
         _save_outputs([(output, artwork)])
+    except (ValueError, OSError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Saved {output}")
+
+
+@app.command()
+def animate(
+    portrait: Path,
+    output: Annotated[Path, typer.Option("--output", "-o", help="New looping GIF.")],
+    style: Style = Style.MATRIX,
+    motion: Effect = Effect.FLOW,
+    duration: Annotated[int, typer.Option(help="Whole seconds (1–6).")] = 4,
+    fps: Annotated[int, typer.Option(help="Playback frames/s (5–24).")] = 15,
+    intensity: float = 1.0,
+    seed: int = RenderOptions.seed,
+    size: Annotated[int, typer.Option(min=256, max=1600)] = 800,
+    foreground: str = RenderOptions.foreground,
+) -> None:
+    """Animate a local portrait once per loop, up to 120 frames."""
+    from gitghost.matting import PortraitMatte
+
+    try:
+        options = RenderOptions(style, seed, size, foreground=foreground)
+        timing = AnimationOptions(motion, duration, fps, intensity)
+        _check_outputs([output], ".gif")
+        image, alpha = PortraitMatte().matte(portrait)
+        particles = sample(extract_features(image, alpha, options))
+        save_gif(Motion(particles, timing), output)
     except (ValueError, OSError, RuntimeError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc

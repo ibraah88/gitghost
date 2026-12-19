@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import GifImagePlugin, Image, ImageDraw
 from typer.testing import CliRunner
 
 from gitghost.cli import app
@@ -84,3 +84,37 @@ def test_real_static_render(tmp_path: Path, style: str) -> None:
         green = np.asarray(artwork.getchannel("G"), dtype=np.float32)
         assert green[120:300, 240:400].mean() > green[:100, :100].mean() + 25
         assert green.std() > 20
+
+
+def test_real_animation(tmp_path: Path) -> None:
+    example = Path(__file__).resolve().parents[1] / "docs/examples/watkins.jpg"
+    path = tmp_path / "watkins.png"
+    with Image.open(example) as pair:
+        pair.crop((0, 0, 320, 400)).save(path)
+    output = tmp_path / "ghost.gif"
+    args = [
+        "animate",
+        str(path),
+        "-o",
+        str(output),
+        "--motion",
+        "ghost",
+        "--size",
+        "320",
+        "--duration",
+        "1",
+        "--fps",
+        "5",
+    ]
+    with patch("socket.socket.connect", side_effect=AssertionError("network access")):
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 0, result.output
+        before = output.read_bytes()
+        assert CliRunner().invoke(app, args).exit_code == 1
+        assert output.read_bytes() == before
+    with Image.open(output) as gif:
+        assert isinstance(gif, GifImagePlugin.GifImageFile)
+        assert gif.size == (256, 320) and gif.n_frames == 5 and gif.info["loop"] == 0
+        start = gif.convert("RGB").tobytes()
+        gif.seek(2)
+        assert gif.convert("RGB").tobytes() != start

@@ -13,9 +13,9 @@ computer vision, lightweight AI models and procedural graphics.
 
 ## Project status
 
-GitGhost turns a portrait into a static PNG built from binary digits or
-luminous points. Portrait matting and rendering run locally on the CPU.
-Animation and banner composition remain planned.
+GitGhost turns a portrait into a static PNG or looping GIF built from
+binary digits or luminous points. Matting, rendering and animation run
+locally on the CPU. Banner composition remains planned.
 
 ![Jessica Watkins in the original photograph, Matrix and Points](docs/examples/watkins-render.jpg)
 
@@ -58,6 +58,24 @@ same seed and inputs reproduce the same layout in the same environment.
 On an Apple M4 Pro, a 960 × 1200 portrait took a median **190 ms** for
 Matrix and **196 ms** for Points from decode to PNG with a warm session.
 See [rendering, benchmarks and limitations](docs/rendering.md).
+
+### Animate a portrait
+
+After downloading the model, choose a new GIF filename.
+
+```bash
+uv run --offline gitghost animate portrait.jpg --style matrix --motion flow -o flow.gif
+uv run --offline gitghost animate portrait.jpg --style points --motion pulse --foreground "#49cfff" -o pulse.gif
+uv run --offline gitghost animate portrait.jpg --motion ghost --duration 6 --fps 20 --seed 42 -o ghost.gif
+```
+
+[Ghost](docs/examples/ghost.gif) disperses and reassembles the portrait.
+[Flow](docs/examples/flow.gif) sends light down columns of digits.
+[Pulse](docs/examples/pulse.gif) moves light across fixed particles.
+The defaults produce a four-second loop at 15 fps with an 800 px long edge.
+On an Apple M4 Pro, the Watkins example took 0.83–0.86 s to generate
+and used 16–19 MB per GIF. File sizes grow quickly with resolution.
+See [motion, examples and measurements](docs/motion.md).
 
 ### Extract a portrait
 
@@ -103,9 +121,9 @@ flowchart LR
     B --> C[Local segmentation]
     C --> D[Visual representation]
     D --> E[Procedural rendering]
-    E --> F[Motion]
-    F --> G[Composition]
-    G --> H[Media export]
+    E --> F[Static PNG]
+    E --> G[Particle motion]
+    G --> H[Looping GIF]
 ```
 
 See the [architecture](docs/architecture.md) for the proposed boundaries between stages.

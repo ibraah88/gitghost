@@ -5,7 +5,7 @@ Both CLI entry points use the same Typer application. The explicit
 `matte` creates a CPU session from verified bytes and decodes the image
 locally. A single forward pass produces a soft matte. The Python API returns
 oriented RGBA and full-resolution float32 alpha so downstream stages can reuse
-the result. Only the CLI writes files. See [local matting](matting.md).
+the result. The matting CLI writes the cutout. See [local matting](matting.md).
 
 The `render` command calls `PortraitMatte.matte` once. The same RGBA and
 float alpha arrays flow directly into [static rendering](rendering.md).
@@ -14,8 +14,11 @@ produces compact arrays of pixel positions, opacity and sprite indices.
 Rasterization only needs the resulting particles, their canvas dimensions
 and render settings. It never imports the model or reads a cutout file.
 
-The first five stages below are implemented for static PNG output.
-Motion, banner composition and animated media export remain planned.
+The `animate` command samples once and reuses those same arrays for every
+phase of a [loop](motion.md). Motion changes positions, opacity or glyphs
+before each raster pass. The GIF writer streams indexed frames with one
+global palette. Static output converts the same indexed raster to RGB.
+Banner composition remains planned.
 
 ## Data flow
 
@@ -28,13 +31,9 @@ Local portrait segmentation
     ↓
 Visual representation
     ↓
-Procedural rendering
+Particle sampling ──→ Static rasterization → PNG
     ↓
-Motion generation
-    ↓
-Banner composition
-    ↓
-Media export
+Periodic motion → Indexed rasterization → GIF
 ```
 
 ## Responsibilities
@@ -48,10 +47,10 @@ Media export
   seeded points or binary digits. Apply a two-scale glow and a color palette.
 - **Motion engine** — Compute particle positions from time and seeded parameters.
   Sample a loop over one period, excluding the duplicate endpoint.
-- **Composition engine** — Place each frame within the banner layout and
+- **Composition engine (planned)** — Place each frame within the banner layout and
   apply typography, margins and visual presets.
-- **Export pipeline** — Encode composed frames with explicit timing and
-  validate dimensions, duration and output size.
+- **Export pipeline** — Encode each frame with explicit timing and
+  bound dimensions, duration and frame count.
 - **CLI and Python API** — Keep argument parsing, terminal output and exit
   codes in the CLI. Expose processing through Python functions as each stage
   becomes usable.

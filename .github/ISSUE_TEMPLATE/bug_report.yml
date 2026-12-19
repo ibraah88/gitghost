@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible problem in GitGhost.
+body:
+  - type: markdown
+    attributes:
+      value: Omit secrets and private images. Follow SECURITY.md for vulnerabilities.
+  - type: textarea
+    attributes:
+      label: Environment
+      description: Include your OS, Python version and GitGhost version or commit.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command and any relevant sanitized output.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gitghost"
+version = "0.1.0.dev0"
+description = "Local-first generative art for animated portrait banners."
+readme = "README.md"
+requires-python = "==3.12.*"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["typer>=0.16,<1"]
+
+[project.scripts]
+gitghost = "gitghost.cli:app"
+
+[dependency-groups]
+dev = ["pyright", "pytest", "ruff"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"

@@ -17,6 +17,17 @@ The Python package and CLI are available from source. The CLI displays help
 and version information. Portrait segmentation, rendering, animation and
 media export are planned.
 
+## Model evaluation
+
+The research prototype uses MODNet (25,888,640-byte ONNX checkpoint) with
+ONNX Runtime 1.32.0 on an Apple M4 Pro, macOS ARM64, CPUExecutionProvider
+and four intra-op threads. Across 300 warm calls, median inference was
+**81.78 ms** and p95 was **91.67 ms**. Peak process RSS reached **485.6 MiB**.
+
+These [research measurements](docs/research/portrait-segmentation.md) cover
+model execution separately from image preparation and export. End-to-end
+production performance remains unmeasured.
+
 ## Getting started
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/).

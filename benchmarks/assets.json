@@ -1,0 +1,34 @@
+{
+  "modnet": {
+    "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx",
+    "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
+  },
+  "astronaut": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+  },
+  "u2netp": {
+    "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
+    "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+  },
+  "u2net_human_seg": {
+    "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net_human_seg.onnx",
+    "sha256": "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c"
+  },
+  "Grace_Hopper.jpg": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Grace_Hopper.jpg",
+    "sha256": "e1f57e98cf38076c0f9a058d74ffddf90f20453e436033784606b63c8ed2e49a"
+  },
+  "Marciafudge.jpg": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Marciafudge.jpg",
+    "sha256": "6187064c507b76fb59c0947a2abca8c1eca3d0e76e82c70baf9f99ea082094ed"
+  },
+  "President_Barack_Obama.jpg": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
+    "sha256": "744dd848fbb0584229169e01c4944664957c62495fb9e8af514a088ebca43e19"
+  },
+  "lange": {
+    "url": "https://cdn.loc.gov/service/pnp/fsa/8b29000/8b29500/8b29516v.jpg",
+    "sha256": "f915fb81b4a33f00b04f6cf2399d19adf6dd76ca041a33b582d5f5878ca89a39"
+  }
+}

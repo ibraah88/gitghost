@@ -1,7 +1,9 @@
 # Roadmap
 
-M0 is implemented locally. Validation on all three hosted CI runners is pending.
-M1–M6 are planned. No experimental features ship in the current package.
+M0 passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50515078556) on Linux, macOS and Windows.
+M1.1 is experimental. The [CPU benchmark](research/portrait-segmentation.md)
+informs a [proposed inference strategy](decisions/0001-local-inference-strategy.md).
+M1.2 integration and M2–M6 remain planned. No models ship in the package.
 
 | Milestone | Scope |
 |---|---|
@@ -12,6 +14,3 @@ M1–M6 are planned. No experimental features ship in the current package.
 | M4 — Composition and Export | Add banner layouts, typography, visual presets and optimized media export. |
 | M5 — Performance Engineering | Build reproducible benchmarks, profile memory, optimize runtime and validate hardware compatibility. |
 | M6 — Public Release | Validate end to end, finish public documentation and distribute v0.1.0 on PyPI. |
-
-Model and runtime comparisons in M1 will be experiments. Selection depends on
-measured results and license review.

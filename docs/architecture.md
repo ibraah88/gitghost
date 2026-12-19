@@ -7,10 +7,17 @@ locally. A single forward pass produces a soft matte. The Python API returns
 oriented RGBA and full-resolution float32 alpha so downstream stages can reuse
 the result. Only the CLI writes files. See [local matting](matting.md).
 
-The first three stages below are implemented for still portraits. Visual
-representation through animated media export remain planned.
+The `render` command calls `PortraitMatte.matte` once. The same RGBA and
+float alpha arrays flow directly into [static rendering](rendering.md).
+Feature extraction averages light and coverage over a grid. Sampling
+produces compact arrays of pixel positions, opacity and sprite indices.
+Rasterization only needs the resulting particles, their canvas dimensions
+and render settings. It never imports the model or reads a cutout file.
 
-## Planned data flow
+The first five stages below are implemented for static PNG output.
+Motion, banner composition and animated media export remain planned.
+
+## Data flow
 
 ```text
 Input portrait
@@ -37,9 +44,8 @@ Media export
 - **Local inference runtime** — Load model weights, prepare model-specific
   inputs and execute segmentation locally. M1.2 uses MODNet and ONNX Runtime CPU.
   The [decision](decisions/0001-local-inference-strategy.md) remains proposed.
-- **Rendering engine** — Use portrait colors and the mask to build a visual
-  representation, initially a set of particles. Render a static reconstruction
-  independently of the model that produced the mask.
+- **Rendering engine** — Reconstruct local luminance and facial contrast with
+  seeded points or binary digits. Apply a two-scale glow and a color palette.
 - **Motion engine** — Compute particle positions from time and seeded parameters.
   Sample a loop over one period, excluding the duplicate endpoint.
 - **Composition engine** — Place each frame within the banner layout and

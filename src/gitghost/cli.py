@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from PIL import Image
 
 from gitghost import __version__
 from gitghost.model import download_model
+from gitghost.rendering import RenderOptions, Style, render
 
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
 models = typer.Typer(help="Manage the local MODNet checkpoint.")
@@ -40,6 +42,25 @@ def download() -> None:
     typer.echo(f"Verified MODNet (Apache-2.0): {path}")
 
 
+def _check_outputs(paths: list[Path]) -> None:
+    if len({p.resolve() for p in paths}) != len(paths):
+        raise ValueError("Choose distinct output paths.")
+    for path in paths:
+        if path.suffix.lower() != ".png" or not path.parent.is_dir():
+            raise ValueError("Choose a .png file in an existing directory.")
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"Output already exists: {path}")
+
+
+def _save_outputs(outputs: list[tuple[Path, Image.Image]]) -> None:
+    with ExitStack() as rollback:
+        for path, image in outputs:
+            with path.open("xb") as stream:
+                rollback.callback(path.unlink, missing_ok=True)
+                image.save(stream, "PNG")
+        rollback.pop_all()
+
+
 @app.command()
 def matte(
     portrait: Path,
@@ -53,22 +74,46 @@ def matte(
 
     paths = [output] if alpha_output is None else [output, alpha_output]
     try:
-        if len({p.resolve() for p in paths}) != len(paths):
-            raise ValueError("Choose distinct output paths.")
-        for path in paths:
-            if path.suffix.lower() != ".png" or not path.parent.is_dir():
-                raise ValueError("Choose a .png file in an existing directory.")
-            if path.exists() or path.is_symlink():
-                raise ValueError(f"Output already exists: {path}")
+        _check_outputs(paths)
         image, _ = PortraitMatte().matte(portrait)
-        with ExitStack() as rollback:
-            for path in paths:
-                with path.open("xb") as stream:
-                    rollback.callback(path.unlink, missing_ok=True)
-                    (image if path == output else image.getchannel("A")).save(
-                        stream, "PNG"
-                    )
-            rollback.pop_all()
+        outputs = [(output, image)]
+        if alpha_output is not None:
+            outputs.append((alpha_output, image.getchannel("A")))
+        _save_outputs(outputs)
+    except (ValueError, OSError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Saved {output}")
+
+
+@app.command("render")
+def render_portrait(
+    portrait: Path,
+    output: Annotated[Path, typer.Option("--output", "-o", help="New static PNG.")],
+    style: Style = RenderOptions.style,
+    seed: int = RenderOptions.seed,
+    size: Annotated[
+        int, typer.Option(help="Long edge in pixels (256–2048).")
+    ] = RenderOptions.size,
+    density: Annotated[
+        float, typer.Option(help="Relative grid density (0.25–2).")
+    ] = RenderOptions.density,
+    foreground: Annotated[
+        str, typer.Option(help="Light color (#RRGGBB).")
+    ] = RenderOptions.foreground,
+    background: Annotated[
+        str, typer.Option(help="Canvas color (#RRGGBB).")
+    ] = RenderOptions.background,
+) -> None:
+    """Reconstruct a portrait from luminous points or binary digits."""
+    from gitghost.matting import PortraitMatte
+
+    try:
+        options = RenderOptions(style, seed, size, density, foreground, background)
+        _check_outputs([output])
+        image, alpha = PortraitMatte().matte(portrait)
+        artwork = render(image, alpha, options)
+        _save_outputs([(output, artwork)])
     except (ValueError, OSError, RuntimeError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc

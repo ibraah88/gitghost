@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 from PIL import Image, ImageDraw
 from typer.testing import CliRunner
 
@@ -63,3 +64,23 @@ def test_reference_matte(tmp_path: Path) -> None:
     np.testing.assert_allclose(
         alpha.reshape(4, 100, 4, 80).mean(axis=(1, 3)), expected, atol=0.01, rtol=0
     )
+
+
+@pytest.mark.parametrize("style", ["matrix", "points"])
+def test_real_static_render(tmp_path: Path, style: str) -> None:
+    example = Path(__file__).resolve().parents[1] / "docs/examples/watkins.jpg"
+    path = tmp_path / "watkins.png"
+    with Image.open(example) as pair:
+        pair.crop((0, 0, 320, 400)).save(path)
+    output = tmp_path / "art.png"
+    with patch("socket.socket.connect", side_effect=AssertionError("network access")):
+        result = CliRunner().invoke(
+            app,
+            ["render", str(path), "-o", str(output), "--size", "800", "--style", style],
+        )
+    assert result.exit_code == 0, result.output
+    with Image.open(output) as artwork:
+        assert artwork.mode == "RGB" and artwork.size == (640, 800)
+        green = np.asarray(artwork.getchannel("G"), dtype=np.float32)
+        assert green[120:300, 240:400].mean() > green[:100, :100].mean() + 25
+        assert green.std() > 20

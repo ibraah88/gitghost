@@ -6,13 +6,14 @@ M1.2 [local portrait matting](matting.md) uses MODNet after the
 [challenger review](research/modern-model-challengers.md). CI exercises the
 real model on Linux, Windows and macOS. The
 [inference decision](decisions/0001-local-inference-strategy.md) remains
-proposed. M2–M6 are planned. Model weights are acquired separately.
+proposed. M2 [static rendering](rendering.md) is implemented and tested
+locally. Hosted M2 validation is pending. M3–M6 are planned. Model weights are acquired separately.
 
 | Milestone | Scope |
 |---|---|
 | M0 — Project Foundation | Python packaging, CLI help and version, development tools, automated tests and CI. |
 | M1 — Vision Engine | Preprocess portraits, evaluate models and run segmentation locally. |
-| M2 — Rendering Engine | Define a visual representation and reconstruct portraits with deterministic particle rendering. |
+| M2 — Rendering Engine | Reconstruct portraits as seeded luminous points and binary digits. |
 | M3 — Motion Engine | Animate particles procedurally and verify seamless loops. |
 | M4 — Composition and Export | Add banner layouts, typography, visual presets and optimized media export. |
 | M5 — Performance Engineering | Build reproducible benchmarks, profile memory, optimize runtime and validate hardware compatibility. |

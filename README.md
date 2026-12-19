@@ -13,15 +13,62 @@ computer vision, lightweight AI models and procedural graphics.
 
 ## Project status
 
-GitGhost can extract a portrait into a transparent PNG on the CPU. The Python
-API also returns a continuous alpha matte. Banner rendering, animation and
-video export remain planned.
+GitGhost turns a portrait into a static PNG built from binary digits or
+luminous points. Portrait matting and rendering run locally on the CPU.
+Animation and banner composition remain planned.
 
-![Jessica Watkins before and after local matting](docs/examples/watkins.jpg)
+![Jessica Watkins in the original photograph, Matrix and Points](docs/examples/watkins-render.jpg)
 
 [Jessica Watkins, NASA](https://commons.wikimedia.org/wiki/File:Jessica_Watkins_official_portrait.jpg).
-Original on the left, GitGhost extraction over navy on the right.
-[More examples and limitations](docs/matting.md).
+From left to right, the input, Matrix in green and Points in blue.
+
+![Matching close-ups of the two GitGhost renders](docs/examples/render-detail.png)
+
+The same eye at native output scale. GitGhost draws the digits and dots
+directly without a system font or an underlying photo layer.
+
+## Getting started
+
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/ibraah88/gitghost.git
+cd gitghost
+uv sync
+uv run gitghost --help
+uv run gitghost --version
+```
+
+Running `uv run gitghost` without arguments also shows help.
+The module entry point is `uv run python -m gitghost --help`.
+
+### Render a portrait
+
+Download the verified Apache-2.0 MODNet checkpoint once, then run locally.
+
+```bash
+uv run gitghost models download
+uv run --offline gitghost render portrait.jpg --style matrix -o matrix.png
+uv run --offline gitghost render portrait.jpg --style points --seed 42 --foreground "#49cfff" -o points.png
+```
+
+The default long edge is 1600 px. Use `--size` to change it, `--density`
+to vary particle spacing and `--background` to set the canvas color. The
+same seed and inputs reproduce the same layout in the same environment.
+On an Apple M4 Pro, a 960 × 1200 portrait took a median **190 ms** for
+Matrix and **196 ms** for Points from decode to PNG with a warm session.
+See [rendering, benchmarks and limitations](docs/rendering.md).
+
+### Extract a portrait
+
+```bash
+uv run --offline gitghost matte portrait.jpg --output portrait.png --alpha-output alpha.png
+```
+
+Omit `--alpha-output` if you only need the cutout. Choose new PNG filenames.
+Use a single-frame JPEG or PNG up to 16 megapixels, 8192 pixels per side
+and 4:1 in either direction. The CLI never fetches missing weights during
+matting. See [model provenance, cache and privacy](docs/matting.md).
 
 ## Model evaluation
 
@@ -39,35 +86,6 @@ and four intra-op threads. Across 300 warm calls, median inference was
 These [research measurements](docs/research/portrait-segmentation.md) cover
 model execution separately from image preparation and export. See the
 [full pipeline measurements](docs/matting.md#performance) for PNG export costs.
-
-## Getting started
-
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/).
-
-```bash
-git clone https://github.com/ibraah88/gitghost.git
-cd gitghost
-uv sync
-uv run gitghost --help
-uv run gitghost --version
-```
-
-Running `uv run gitghost` without arguments also shows help.
-The module entry point is `uv run python -m gitghost --help`.
-
-### Extract a portrait
-
-Download the verified Apache-2.0 MODNet checkpoint once, then run locally.
-
-```bash
-uv run gitghost models download
-uv run --offline gitghost matte portrait.jpg --output portrait.png --alpha-output alpha.png
-```
-
-Omit `--alpha-output` if you only need the cutout. Choose new PNG filenames.
-Use a single-frame JPEG or PNG up to 16 megapixels, 8192 pixels per side
-and 4:1 in either direction. The CLI never fetches missing weights during
-matting. See [model provenance, cache and privacy](docs/matting.md).
 
 ## Design principles
 

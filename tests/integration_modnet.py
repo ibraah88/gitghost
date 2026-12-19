@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 from PIL import Image, ImageDraw
 from typer.testing import CliRunner
 
@@ -65,7 +66,8 @@ def test_reference_matte(tmp_path: Path) -> None:
     )
 
 
-def test_real_static_render(tmp_path: Path) -> None:
+@pytest.mark.parametrize("style", ["matrix", "points"])
+def test_real_static_render(tmp_path: Path, style: str) -> None:
     example = Path(__file__).resolve().parents[1] / "docs/examples/watkins.jpg"
     path = tmp_path / "watkins.png"
     with Image.open(example) as pair:
@@ -73,7 +75,8 @@ def test_real_static_render(tmp_path: Path) -> None:
     output = tmp_path / "art.png"
     with patch("socket.socket.connect", side_effect=AssertionError("network access")):
         result = CliRunner().invoke(
-            app, ["render", str(path), "-o", str(output), "--size", "800"]
+            app,
+            ["render", str(path), "-o", str(output), "--size", "800", "--style", style],
         )
     assert result.exit_code == 0, result.output
     with Image.open(output) as artwork:

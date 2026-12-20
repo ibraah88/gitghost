@@ -199,13 +199,18 @@ def rasterize_indexed(particles: Particles) -> Image.Image:
     bloom = ImageChops.add(near, far, scale=0.93)
     result = ImageChops.add(base, bloom, scale=1.1)
 
+    result.putpalette(light_palette(options))
+    return result
+
+
+def light_palette(options: RenderOptions, levels: int = 256) -> bytes:
+    """Map light to a fixed background, foreground and highlight ramp."""
     bg = np.array(list(bytes.fromhex(options.background[1:])))
     fg = np.array(list(bytes.fromhex(options.foreground[1:])))
-    ramp = np.linspace(0, 1, 256)[:, None]
+    ramp = np.linspace(0, 1, levels)[:, None]
     colors = bg + (fg - bg) * np.minimum(ramp * 1.45, 1)
     colors += (255 - fg) * np.maximum(0, (ramp - 0.7) / 0.3) ** 1.5
-    result.putpalette(colors.clip(0, 255).astype(np.uint8).tobytes())
-    return result
+    return colors.clip(0, 255).astype(np.uint8).tobytes()
 
 
 def rasterize(particles: Particles) -> Image.Image:

@@ -7,8 +7,9 @@ M1.2 [local portrait matting](matting.md) uses MODNet after the
 real model on Linux, Windows and macOS. The
 [inference decision](decisions/0001-local-inference-strategy.md) remains
 proposed. M2 [static rendering](rendering.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50550781620).
-M3 [motion and GIF export](motion.md) is implemented locally. Hosted M3
-validation is pending. M4–M6 are planned. Model weights are acquired separately.
+M3 [motion and GIF export](motion.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50554230662).
+M4 [banner composition and optimized export](banners.md) is implemented locally.
+Hosted M4 validation is pending. M5 and M6 are planned. Model weights are acquired separately.
 
 | Milestone | Scope |
 |---|---|
@@ -16,6 +17,6 @@ validation is pending. M4–M6 are planned. Model weights are acquired separatel
 | M1 — Vision Engine | Preprocess portraits, evaluate models and run segmentation locally. |
 | M2 — Rendering Engine | Reconstruct portraits as seeded luminous points and binary digits. |
 | M3 — Motion Engine | Animate particles with Pulse, Flow and Ghost and export looping GIFs. |
-| M4 — Composition and Export | Add banner layouts, typography, visual presets and optimized media export. |
+| M4 — Composition and Export | Add banner layouts, typography, static PNG and differential GIF export. |
 | M5 — Performance Engineering | Build reproducible benchmarks, profile memory, optimize runtime and validate hardware compatibility. |
 | M6 — Public Release | Validate end to end, finish public documentation and distribute v0.1.0 on PyPI. |

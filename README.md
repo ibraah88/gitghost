@@ -3,51 +3,61 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 [![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
 
-**Local AI meets generative art.**
+![GitGhost banner with animated Matrix particles](docs/examples/banner.gif)
 
-GitGhost is an open-source, local-first generative art engine in early development.
-Its first goal is to turn a portrait into a looping GitHub profile banner using
-computer vision, lightweight AI models and procedural graphics.
+Turn one portrait into a personalized GitHub profile banner. GitGhost
+separates the subject locally, draws binary digits or luminous points and
+exports a looping GIF or static PNG. It runs on CPU and keeps your portrait
+on your machine.
 
-*Your face. Your machine. Your art.*
+## Quick start
 
-## Project status
-
-GitGhost turns a portrait into a static PNG or looping GIF built from
-binary digits or luminous points. Matting, rendering and animation run
-locally on the CPU. Banner composition remains planned.
-
-![Jessica Watkins in the original photograph, Matrix and Points](docs/examples/watkins-render.jpg)
-
-[Jessica Watkins, NASA](https://commons.wikimedia.org/wiki/File:Jessica_Watkins_official_portrait.jpg).
-From left to right, the input, Matrix in green and Points in blue.
-
-![Matching close-ups of the two GitGhost renders](docs/examples/render-detail.png)
-
-The same eye at native output scale. GitGhost draws the digits and dots
-directly without a system font or an underlying photo layer.
-
-## Getting started
-
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/).
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Download the verified
+Apache-2.0 MODNet checkpoint once. Generation never fetches missing weights.
 
 ```bash
 git clone https://github.com/ibraah88/gitghost.git
 cd gitghost
-uv sync
-uv run gitghost --help
-uv run gitghost --version
+uv sync --locked
+uv run gitghost models download
+uv run --offline gitghost generate portrait.jpg \
+  --name "Hi, I'm Ibra." --subtitle "Senior Software Engineer" \
+  --tagline "Architecture · AI Systems · Open Source" \
+  --style matrix --motion ghost --layout developer -o banner.gif
 ```
 
-Running `uv run gitghost` without arguments also shows help.
-The module entry point is `uv run python -m gitghost --help`.
+Add `![My profile banner](banner.gif)` to your README next to the file.
+Use a new output filename for each run.
+
+## Choose a layout
+
+- **Developer** places the portrait on the right and text on the left.
+- **Minimal** puts the portrait on the left with clean, right-side text.
+- **Artwork** centers the portrait without text.
+
+```bash
+uv run --offline gitghost generate portrait.jpg --name "Ibra Diop" \
+  --layout minimal --style points --foreground "#55cfff" -o minimal.png
+uv run --offline gitghost generate portrait.jpg --layout artwork \
+  --style matrix --motion flow -o artwork.gif
+```
+
+![Minimal banner with Grace Hopper in blue points](docs/examples/minimal.png)
+
+The project banner above is a 1200 × 400, four-second GIF (700 kB).
+The Minimal example is a 960 × 320 PNG (105 kB). On the Watkins
+portrait, Ghost, Flow and Pulse GIFs measured 0.70–1.54 MB at default
+dimensions. Results depend on the portrait and settings. There is no
+enforced file-size budget. See [banner controls, examples, image credits
+and benchmarks](docs/banners.md).
+
+## Portrait tools
 
 ### Render a portrait
 
-Download the verified Apache-2.0 MODNet checkpoint once, then run locally.
+Use the same model for standalone artwork.
 
 ```bash
-uv run gitghost models download
 uv run --offline gitghost render portrait.jpg --style matrix -o matrix.png
 uv run --offline gitghost render portrait.jpg --style points --seed 42 --foreground "#49cfff" -o points.png
 ```
@@ -113,7 +123,7 @@ model execution separately from image preparation and export. See the
 - Measure runtime and memory use on real hardware.
 - Share processing logic between a straightforward CLI and a reusable Python API.
 
-## Planned architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -124,9 +134,11 @@ flowchart LR
     E --> F[Static PNG]
     E --> G[Particle motion]
     G --> H[Looping GIF]
+    D --> I[Banner layout and typography]
+    I --> J[PNG or optimized GIF]
 ```
 
-See the [architecture](docs/architecture.md) for the proposed boundaries between stages.
+See the [architecture](docs/architecture.md) for the boundaries between stages.
 
 ## Roadmap
 
@@ -163,3 +175,5 @@ See the [contribution guide](CONTRIBUTING.md) before opening a pull request.
 ## License
 
 GitGhost is licensed under the [Apache License 2.0](LICENSE).
+
+The bundled Space Grotesk font is distributed under the [SIL Open Font License 1.1](src/gitghost/fonts/OFL.txt).

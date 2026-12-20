@@ -1,6 +1,7 @@
 """GitGhost command-line interface."""
 
 from contextlib import ExitStack
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -26,7 +27,7 @@ def main(
         bool, typer.Option("--version", help="Show the version and exit.")
     ] = False,
 ) -> None:
-    """GitGhost: local-first generative art for animated portrait banners."""
+    """Bring your GitHub banner to life with computer vision and local AI."""
     if version:
         typer.echo(f"gitghost {__version__}")
         raise typer.Exit()
@@ -152,6 +153,12 @@ def animate(
     typer.echo(f"Saved {output}")
 
 
+class BannerStyle(StrEnum):
+    MATRIX = "matrix"
+    POINTS = "points"
+    CINEMATIC = "cinematic"
+
+
 @app.command()
 def generate(
     portrait: Path,
@@ -162,7 +169,7 @@ def generate(
     subtitle: str = "",
     tagline: str = "",
     layout: Layout = Layout.DEVELOPER,
-    style: Style = Style.MATRIX,
+    style: BannerStyle = BannerStyle.MATRIX,
     motion: Annotated[
         Effect | None,
         typer.Option(
@@ -170,22 +177,51 @@ def generate(
         ),
     ] = None,
     width: Annotated[
-        int, typer.Option(help="720–1600 px, aspect ratio 2.5:1 to 4:1.")
-    ] = 1200,
-    height: Annotated[int, typer.Option(help="240–540 px.")] = 400,
+        int | None, typer.Option(help="720–1600 px, aspect ratio 2.5:1 to 4:1.")
+    ] = None,
+    height: Annotated[int | None, typer.Option(help="240–540 px.")] = None,
     seed: int = 42,
-    foreground: str = RenderOptions.foreground,
-    background: str = RenderOptions.background,
+    foreground: str | None = None,
+    background: str | None = None,
 ) -> None:
-    """Create a personalized static PNG or looping GIF banner."""
+    """Create a personalized static PNG or looping GIF banner.
+
+    Cinematic uses the developer layout, its own palette and motion, and
+    defaults to 1080 × 360. Matrix and Points default to 1200 × 400.
+    """
     try:
-        generate_banner(
-            portrait,
-            output,
-            BannerOptions(name, subtitle, tagline, layout, width, height),
-            RenderOptions(style, seed, foreground=foreground, background=background),
-            AnimationOptions(motion) if motion else None,
+        cinematic = style == BannerStyle.CINEMATIC
+        options = BannerOptions(
+            name,
+            subtitle,
+            tagline,
+            layout,
+            width if width is not None else (1080 if cinematic else 1200),
+            height if height is not None else (360 if cinematic else 400),
         )
+        if cinematic:
+            from gitghost.cinematic import generate_cinematic
+
+            if motion is not None or foreground is not None or background is not None:
+                raise ValueError("Cinematic has its own motion and palette.")
+            generate_cinematic(portrait, output, options, seed=seed)
+        else:
+            generate_banner(
+                portrait,
+                output,
+                options,
+                RenderOptions(
+                    Style(style.value),
+                    seed,
+                    foreground=RenderOptions.foreground
+                    if foreground is None
+                    else foreground,
+                    background=RenderOptions.background
+                    if background is None
+                    else background,
+                ),
+                AnimationOptions(motion) if motion else None,
+            )
     except (ValueError, OSError, RuntimeError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc

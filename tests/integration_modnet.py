@@ -145,3 +145,47 @@ def test_real_banner(tmp_path: Path) -> None:
         box = (0, 0, 385, 240)
         assert first.crop(box).tobytes() == second.crop(box).tobytes()
         assert first.tobytes() != second.tobytes()
+
+
+def test_cinematic_offline(tmp_path: Path) -> None:
+    path = tmp_path / "photo.png"
+    with Image.open(
+        Path(__file__).resolve().parents[1] / "docs/assets/showcase/pair.jpg"
+    ) as pair:
+        pair.crop((0, 0, 400, 360)).save(path)
+    output = tmp_path / "banner.gif"
+    args = [
+        "generate",
+        str(path),
+        "--style",
+        "cinematic",
+        "--name",
+        "GitGhost",
+        "--subtitle",
+        "Bring your GitHub banner to life with computer vision and local AI.",
+        "--tagline",
+        "COMPUTER VISION · BASE64 · PROCEDURAL GRAPHICS",
+        "-o",
+        str(output),
+    ]
+    with patch("socket.socket.connect", side_effect=AssertionError("network access")):
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 0, result.output
+    with Image.open(output) as gif:
+        assert isinstance(gif, GifImagePlugin.GifImageFile)
+        assert gif.size == (1080, 360) and gif.n_frames == 120 and gif.info["loop"] == 0
+        first = gif.convert("RGB")
+        duration = 0
+        frames: dict[int, bytes] = {}
+        for t in range(120):
+            gif.seek(t)
+            duration += gif.info["duration"]
+            frame = gif.convert("RGB")
+            assert (
+                frame.crop((0, 0, 528, 360)).tobytes()
+                == first.crop((0, 0, 528, 360)).tobytes()
+            )
+            if t in (0, 26, 60, 91, 119):
+                frames[t] = frame.tobytes()
+        assert duration == 8000 and frames[0] == frames[119]
+        assert frames[26] == frames[91] and len(set(frames.values())) == 3

@@ -1,6 +1,7 @@
 """Single-portrait local matting with a reusable MODNet session."""
 
 import os
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ from gitghost.model import model_path, verified_model
 type FloatArray = NDArray[np.float32]
 
 
-def load_image(path: Path) -> Image.Image:
+def load_image(path: Path | BytesIO) -> Image.Image:
     try:
         with Image.open(path, formats=("JPEG", "PNG")) as source:
             w, h = source.size
@@ -128,7 +129,7 @@ class PortraitMatte:
             raise ValueError("Unexpected MODNet prediction shape or dtype.")
         return prediction
 
-    def matte(self, path: Path) -> tuple[Image.Image, FloatArray]:
+    def matte(self, path: Path | BytesIO) -> tuple[Image.Image, FloatArray]:
         """Return oriented RGBA and continuous float32 alpha in [0, 1]."""
         image = load_image(path)
         tensor, size = prepare(image)

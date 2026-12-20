@@ -16,7 +16,10 @@ def test_help(args: list[str]) -> None:
     result = runner.invoke(app, args)
     assert result.exit_code == 0
     assert "Usage:" in result.output
-    assert "portrait banners" in result.output
+    assert (
+        "Bring your GitHub banner to life with computer vision and local AI."
+        in " ".join(result.output.split())
+    )
     assert "--version" in result.output
     assert "--help" in result.output
 

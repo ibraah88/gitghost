@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "gitghost"
 version = "0.1.0.dev0"
-description = "Local-first generative art for animated portrait banners."
+description = "Bring your GitHub banner to life with computer vision and local AI."
 readme = "README.md"
 requires-python = "==3.12.*"
 license = "Apache-2.0"

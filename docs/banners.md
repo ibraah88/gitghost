@@ -7,7 +7,27 @@ public domain. The [Minimal PNG](examples/minimal.png) uses
 [Grace Hopper, US Navy](https://commons.wikimedia.org/wiki/File:Grace_Hopper.jpg),
 public domain. Both files came directly from GitGhost.
 
-## Generate
+## Cinematic
+
+Use the [credited portrait](assets/CREDITS.md) saved as `34747810.jpg` to reproduce the project hero. Use the same input bytes, including metadata. Recompression changes the payload.
+
+```bash
+uv run --offline gitghost generate 34747810.jpg --style cinematic --name GitGhost \
+  --subtitle "Bring your GitHub banner to life with computer vision and local AI." \
+  --tagline "COMPUTER VISION · BASE64 · PROCEDURAL GRAPHICS" --output hero.gif
+```
+
+The developer layout requires a name. Subtitle and tagline are optional. The seed defaults to 42. The palette and motion are part of the treatment, so omit `--motion`, `--foreground` and `--background`. A GIF uses 120 frames at 15 fps. A PNG captures digital frame 26 before palette reduction. This eight-second sequence is independent of the one-to-six-second controls for standalone animation.
+
+Defaults are 1080 × 360. Use the width, height and aspect limits below. The renderer scales a bounded 552 × 360 portrait tile uniformly to the requested height and trims the left margin on narrow banners. Enlarging the banner cannot recover finer detail. Framing estimates the upper silhouette and can miss unusual poses or crop hair. Prefer a single, well-lit subject. Cinematic rejects files over 64 MiB in addition to the [standard limits](matting.md), empty mattes and foregrounds too small for sampling.
+
+## Cinematic measurements
+
+Use the command above with fresh output paths. The four measured inputs are the [project JPEG](assets/CREDITS.md), [studio portrait by Daniel & Hannah Snipes](https://www.pexels.com/photo/professional-headshot-of-smiling-businessman-30004315/), [daylight portrait by Ana Dala](https://www.pexels.com/photo/outdoor-portrait-of-a-curly-hair-woman-6927047/) and [raised arms by Adera Abdoulaye Dolo](https://www.pexels.com/photo/a-woman-posing-at-the-camera-6479512/), under the [Pexels license](https://www.pexels.com/license/). The original JPEGs are not bundled.
+
+[End-to-end results](../README.md#performance) use one run per portrait. Measure from process start through exit with a monotonic clock and macOS child peak RSS in bytes divided by 1,048,576. The hero is 4,279,993 bytes. Timings exclude model acquisition and subsequent GIF verification. The older tables below cover Matrix and Points only.
+
+## Matrix and Points
 
 After the [one-time setup](../README.md#quick-start), use a JPEG or PNG
 within the [input limits](matting.md) and a new filename. These commands

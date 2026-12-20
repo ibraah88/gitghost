@@ -55,7 +55,7 @@ class BannerOptions:
             raise ValueError("Supply --name or choose --layout artwork.")
 
 
-def _font(size: int, weight: int) -> ImageFont.FreeTypeFont:
+def banner_font(size: int, weight: int) -> ImageFont.FreeTypeFont:
     font = ImageFont.truetype(
         str(Path(__file__).with_name("fonts") / "SpaceGrotesk.ttf"),
         size,
@@ -63,6 +63,24 @@ def _font(size: int, weight: int) -> ImageFont.FreeTypeFont:
     )
     font.set_variation_by_axes([weight])
     return font
+
+
+def validated_text(value: str, label: str) -> str:
+    probe = banner_font(48, 400)
+
+    def glyph(char: str) -> bytes:
+        mask = Image.new("L", (96, 96))
+        ImageDraw.Draw(mask).text((8, 8), char, font=probe, fill=255)
+        return mask.tobytes()
+
+    missing = glyph(chr(0x10FFFF))
+    if len(value) > 200 or not value.isprintable() or not value.strip():
+        raise ValueError(f"Use one printable line of up to 200 characters for {label}.")
+    value = normalize("NFC", value.strip())
+    for char in set(value):
+        if glyph(char) == missing:
+            raise ValueError(f"Space Grotesk does not support {char!r} in {label}.")
+    return value
 
 
 def _text(canvas: Image.Image, opts: BannerOptions, left: int, right: int) -> None:
@@ -73,27 +91,12 @@ def _text(canvas: Image.Image, opts: BannerOptions, left: int, right: int) -> No
         ("tagline", opts.tagline, 0.058, 0.048, 400),
     ]
     fitted: list[tuple[str, ImageFont.FreeTypeFont, int, int, int, int, int]] = []
-    probe = _font(48, 400)
-
-    def glyph(char: str) -> bytes:
-        mask = Image.new("L", (96, 96))
-        ImageDraw.Draw(mask).text((8, 8), char, font=probe, fill=255)
-        return mask.tobytes()
-
-    missing = glyph(chr(0x10FFFF))
     for i, (label, value, scale, minimum, weight) in enumerate(lines):
         if not value:
             continue
-        if len(value) > 200 or not value.isprintable() or not value.strip():
-            raise ValueError(
-                f"Use one printable line of up to 200 characters for {label}."
-            )
-        value = normalize("NFC", value.strip())
-        for char in set(value):
-            if glyph(char) == missing:
-                raise ValueError(f"Space Grotesk does not support {char!r} in {label}.")
+        value = validated_text(value, label)
         for size in range(round(h * scale), round(h * minimum) - 1, -1):
-            font = _font(size, weight)
+            font = banner_font(size, weight)
             x, y, r, b = font.getbbox(value)
             if r - x <= right - left:
                 fitted.append(
@@ -216,6 +219,15 @@ def compose(
 _DEFAULT_RENDER = RenderOptions()
 
 
+def check_destination(output: Path) -> str:
+    suffix = output.suffix.lower()
+    if suffix not in (".gif", ".png") or not output.parent.is_dir():
+        raise ValueError("Choose a .gif or .png in an existing folder.")
+    if output.exists() or output.is_symlink():
+        raise ValueError(f"Output already exists: {output}")
+    return suffix
+
+
 def generate(
     portrait: Path,
     output: Path,
@@ -226,11 +238,7 @@ def generate(
     """Write a new PNG or animated GIF. The output suffix selects the format."""
     from gitghost.banner_export import write_banner
 
-    suffix = output.suffix.lower()
-    if suffix not in (".gif", ".png") or not output.parent.is_dir():
-        raise ValueError("Choose a .gif or .png in an existing folder.")
-    if output.exists() or output.is_symlink():
-        raise ValueError(f"Output already exists: {output}")
+    suffix = check_destination(output)
     if suffix == ".png" and animation is not None:
         raise ValueError("Use .gif for motion or omit animation for PNG.")
     if suffix == ".gif" and animation is None:

@@ -18,7 +18,11 @@ The `animate` command samples once and reuses those same arrays for every
 phase of a [loop](motion.md). Motion changes positions, opacity or glyphs
 before each raster pass. The GIF writer streams indexed frames with one
 global palette. Static output converts the same indexed raster to RGB.
-The [banner command](banners.md) fits a portrait within its column and
+For [Cinematic](banners.md#cinematic), the loader snapshots the original file once. The matting and Base64 paths use those same bytes. Disjoint intervals supply one seeded index each, including the final character. Short payloads cycle a shuffled set of valid indices. Indices and characters remain read-only during motion. Byte offsets do not imply spatial coordinates. Alpha, local contrast and luminance guide placement independently.
+
+The rasterizer uses spaced large characters and importance-sampled microglyphs. Each stroke keeps its parent glyph ID. Source warmth, depth and ink coverage control light. The rain activates a subset of those identities. Frames 23 through 93 use only the glyph strokes and their glow on the background. Static typography and a shared indexed palette let the differential writer stream the changing tile.
+
+For Matrix and Points, the [banner command](banners.md) fits a portrait within its column and
 prepares typography once. It samples at higher resolution to retain small
 features, with extra room for Ghost. Each frame resizes the indexed light
 field before color mapping. PNG uses the full ramp. GIF stores text once,

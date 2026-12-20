@@ -118,3 +118,30 @@ def test_real_animation(tmp_path: Path) -> None:
         start = gif.convert("RGB").tobytes()
         gif.seek(2)
         assert gif.convert("RGB").tobytes() != start
+
+
+def test_real_banner(tmp_path: Path) -> None:
+    example = Path(__file__).resolve().parents[1] / "docs/examples/watkins.jpg"
+    path = tmp_path / "photo.png"
+    with Image.open(example) as pair:
+        pair.crop((0, 0, 320, 400)).save(path)
+    output = tmp_path / "banner.gif"
+    from gitghost.banner import BannerOptions, generate
+    from gitghost.motion import AnimationOptions, Effect
+
+    with patch("socket.socket.connect", side_effect=AssertionError("network access")):
+        generate(
+            path,
+            output,
+            BannerOptions("GitGhost", width=720, height=240),
+            animation=AnimationOptions(Effect.GHOST, 1, 5),
+        )
+    with Image.open(output) as gif:
+        assert isinstance(gif, GifImagePlugin.GifImageFile)
+        assert gif.size == (720, 240) and gif.n_frames == 5
+        first = gif.convert("RGB")
+        gif.seek(2)
+        second = gif.convert("RGB")
+        box = (0, 0, 385, 240)
+        assert first.crop(box).tobytes() == second.crop(box).tobytes()
+        assert first.tobytes() != second.tobytes()

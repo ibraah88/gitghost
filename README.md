@@ -1,165 +1,127 @@
-# GitGhost
+<p align="center"><img src="docs/assets/hero.gif" width="100%" alt="GitGhost — a portrait dissolves into its own Base64 characters, falls as digital rain and reforms."></p>
 
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
-[![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+<h1 align="center">Your image. Your code. Your ghost.</h1>
 
-**Local AI meets generative art.**
+<p align="center"><strong>GitGhost</strong> turns photographs into moving portraits on your CPU.<br>
+Explore the image as light, motion and the characters of its own digital data.</p>
 
-GitGhost is an open-source, local-first generative art engine in early development.
-Its first goal is to turn a portrait into a looping GitHub profile banner using
-computer vision, lightweight AI models and procedural graphics.
+<p align="center">
+<a href="https://github.com/ibraah88/gitghost/actions/workflows/ci.yml"><img alt="GitHub Actions on main" src="https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&amp;logoColor=white"></a>
+<img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white">
+<img alt="NumPy" src="https://img.shields.io/badge/NumPy-013243?logo=numpy&amp;logoColor=white">
+<img alt="ONNX" src="https://img.shields.io/badge/ONNX-005CED?logo=onnx&amp;logoColor=white">
+<img alt="ONNX Runtime" src="https://img.shields.io/badge/ONNX_Runtime-CPU-075985">
+<img alt="Pillow" src="https://img.shields.io/badge/Pillow-334155">
+<a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-475569"></a>
+</p>
 
-*Your face. Your machine. Your art.*
+<p align="center"><a href="#showcase">Showcase</a> · <a href="#quick-start">Quick start</a> · <a href="#how-it-works">How it works</a> · <a href="#performance">Performance</a> · <a href="#python-api">Python API</a> · <a href="#documentation">Documentation</a></p>
 
-## Project status
+## Overview
 
-GitGhost turns a portrait into a static PNG or looping GIF built from
-binary digits or luminous points. Matting, rendering and animation run
-locally on the CPU. Banner composition remains planned.
+Look closely at the glasses. The bright reflection is made of letters, numbers and symbols sampled from the JPEG itself. As the face dissolves, those characters move into streams of light. They return to the same positions to rebuild the portrait.
 
-![Jessica Watkins in the original photograph, Matrix and Points](docs/examples/watkins-render.jpg)
+**Cinematic Base64 is a design preview.** The current GitGhost CLI supports Matrix and Points. Both run locally without a dedicated GPU, cloud inference or an image-generation service.
 
-[Jessica Watkins, NASA](https://commons.wikimedia.org/wiki/File:Jessica_Watkins_official_portrait.jpg).
-From left to right, the input, Matrix in green and Points in blue.
+## Showcase
 
-![Matching close-ups of the two GitGhost renders](docs/examples/render-detail.png)
+<p align="center"><img src="docs/assets/showcase/pair.jpg" alt="Source crop and digital portrait"></p>
 
-The same eye at native output scale. GitGhost draws the digits and dots
-directly without a system font or an underlying photo layer.
+[Source photograph](https://www.pexels.com/photo/stylish-man-in-tehran-city-street-portrait-34747810/) by amin naderloei, cropped at left. At right, 6,000 glyphs form the portrait with the photographic layer switched off. [Inspect the native glyphs](docs/assets/showcase/glyphs.png).
 
-## Getting started
+![Decoded frames in reading order showing the opening photograph, glyph portrait, dispersal, rain, return and restored glyphs](docs/assets/showcase/phases.webp)
 
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/).
+Six frames from the eight-second loop. Follow the reflection from the first row to the last frame. For other treatments, explore [Matrix and Points](docs/rendering.md) and [motion studies](docs/motion.md).
 
-```bash
-git clone https://github.com/ibraah88/gitghost.git
-cd gitghost
-uv sync
-uv run gitghost --help
-uv run gitghost --version
-```
+## Quick start
 
-Running `uv run gitghost` without arguments also shows help.
-The module entry point is `uv run python -m gitghost --help`.
-
-### Render a portrait
-
-Download the verified Apache-2.0 MODNet checkpoint once, then run locally.
-
-```bash
-uv run gitghost models download
-uv run --offline gitghost render portrait.jpg --style matrix -o matrix.png
-uv run --offline gitghost render portrait.jpg --style points --seed 42 --foreground "#49cfff" -o points.png
-```
-
-The default long edge is 1600 px. Use `--size` to change it, `--density`
-to vary particle spacing and `--background` to set the canvas color. The
-same seed and inputs reproduce the same layout in the same environment.
-On an Apple M4 Pro, a 960 × 1200 portrait took a median **190 ms** for
-Matrix and **196 ms** for Points from decode to PNG with a warm session.
-See [rendering, benchmarks and limitations](docs/rendering.md).
-
-### Animate a portrait
-
-After downloading the model, choose a new GIF filename.
-
-```bash
-uv run --offline gitghost animate portrait.jpg --style matrix --motion flow -o flow.gif
-uv run --offline gitghost animate portrait.jpg --style points --motion pulse --foreground "#49cfff" -o pulse.gif
-uv run --offline gitghost animate portrait.jpg --motion ghost --duration 6 --fps 20 --seed 42 -o ghost.gif
-```
-
-[Ghost](docs/examples/ghost.gif) disperses and reassembles the portrait.
-[Flow](docs/examples/flow.gif) sends light down columns of digits.
-[Pulse](docs/examples/pulse.gif) moves light across fixed particles.
-The defaults produce a four-second loop at 15 fps with an 800 px long edge.
-On an Apple M4 Pro, the Watkins example took 0.83–0.86 s to generate
-and used 16–19 MB per GIF. File sizes grow quickly with resolution.
-See [motion, examples and measurements](docs/motion.md).
-
-### Extract a portrait
-
-```bash
-uv run --offline gitghost matte portrait.jpg --output portrait.png --alpha-output alpha.png
-```
-
-Omit `--alpha-output` if you only need the cutout. Choose new PNG filenames.
-Use a single-frame JPEG or PNG up to 16 megapixels, 8192 pixels per side
-and 4:1 in either direction. The CLI never fetches missing weights during
-matting. See [model provenance, cache and privacy](docs/matting.md).
-
-## Model evaluation
-
-We retained MODNet FP32 for continuous portrait alpha. In the
-[comparison and reproducible benchmark](docs/research/modern-model-challengers.md),
-BiRefNet-V2 Lite improved difficult silhouettes but returned segmentation
-scores. PP-MattingV2 was faster and sometimes leaked background fragments.
-Revisit the choice when rendered portraits reveal a concrete need.
-
-The original research prototype used MODNet (25,888,640-byte ONNX checkpoint) with
-ONNX Runtime 1.32.0 on an Apple M4 Pro, macOS ARM64, CPUExecutionProvider
-and four intra-op threads. Across 300 warm calls, median inference was
-**81.78 ms** and p95 was **91.67 ms**. Peak process RSS reached **485.6 MiB**.
-
-These [research measurements](docs/research/portrait-segmentation.md) cover
-model execution separately from image preparation and export. See the
-[full pipeline measurements](docs/matting.md#performance) for PNG export costs.
-
-## Design principles
-
-- Keep portraits on the user's machine, with no required accounts, telemetry or remote inference.
-- Evaluate lightweight models separately from the procedural renderer.
-- Make artwork reproducible with explicit settings and random seeds.
-- Measure runtime and memory use on real hardware.
-- Share processing logic between a straightforward CLI and a reusable Python API.
-
-## Planned architecture
-
-```mermaid
-flowchart LR
-    A[Portrait] --> B[Preprocessing]
-    B --> C[Local segmentation]
-    C --> D[Visual representation]
-    D --> E[Procedural rendering]
-    E --> F[Static PNG]
-    E --> G[Particle motion]
-    G --> H[Looping GIF]
-```
-
-See the [architecture](docs/architecture.md) for the proposed boundaries between stages.
-
-## Roadmap
-
-| Milestone | Scope |
-|---|---|
-| M0 | Project foundation |
-| M1 | Vision engine |
-| M2 | Rendering engine |
-| M3 | Motion engine |
-| M4 | Composition and export |
-| M5 | Performance engineering |
-| M6 | Public release |
-
-The [roadmap](docs/roadmap.md) tracks implementation and validation status.
-
-## Development
+From a checkout with [uv](https://docs.astral.sh/uv/) and Python 3.12, place a JPEG named `portrait.jpg` in the project directory. This example produces a **Points** banner with the current banner CLI.
 
 ```bash
 uv sync --locked
-uv run ruff check .
-uv run ruff format --check .
-uv run pyright
-uv run pytest
 uv run gitghost models download
-uv run pytest tests/integration_modnet.py
-uv build
+uv run --offline gitghost generate portrait.jpg --name GitGhost --style points --motion pulse -o banner.gif
 ```
 
-## Contributing
+Choose a new output path. See [layouts and input limits](docs/banners.md) for customization.
 
-Technical discussions, bug reports and contributions are welcome.
-See the [contribution guide](CONTRIBUTING.md) before opening a pull request.
+## How it works
 
-## License
+The Cinematic prototype reads one file in two ways.
 
-GitGhost is licensed under the [Apache License 2.0](LICENSE).
+- **Vision** determines where each character belongs. One MODNet pass estimates foreground coverage. Luminance, local contrast and color guide the size, placement and brightness of glyphs.
+- **Data** determines what each character says. GitGhost encodes the original bytes as Base64, samples positions with a seed and keeps the source index attached to each glyph.
+
+These paths meet in a particle system. Larger letters carry the contours. Microglyphs pick out fine details. The renderer changes their relative depth, light and position as the portrait disperses. Only a subset stays visible in the rain.
+
+## Technology stack
+
+![Computer Vision](https://img.shields.io/badge/Computer_Vision-155E75) ![Base64](https://img.shields.io/badge/Base64-92400E) ![Local AI](https://img.shields.io/badge/Local_AI-334155)
+
+| Component | Role |
+|---|---|
+| MODNet | A MobileNetV2-based network extracts visual features. Neural matting estimates continuous alpha around hair and edges. |
+| ONNX and ONNX Runtime | The exported graph runs locally on CPU without loading a training framework. |
+| Python and NumPy | Seeded sampling and vectorized numerical operations move thousands of particles from one shared representation. |
+| Base64 and procedural graphics | In the preview, actual file characters become drawing primitives. Soft glow comes from the glyph strokes. |
+| Pillow and GIF encoding | A shared indexed palette limits colors. Differential encoding stores changes between frames while the type stays fixed. |
+| GitHub Actions | Linux, macOS and Windows jobs exercise the packaged project, including real-model tests. The external preview has only been tested locally. |
+
+## Architecture
+
+![Cinematic preview pipeline. One neural pass and one payload sampling pass feed the particle system. Each frame evaluates motion, rasterizes glyphs and adds typography before differential export.](docs/assets/architecture/pipeline.svg)
+
+[Current package architecture](docs/architecture.md) · [Inference decision](docs/decisions/0001-local-inference-strategy.md)
+
+## AI model research
+
+MODNet preserves fractional coverage around hair. PP-MattingV2 ran faster but sometimes kept background fragments. BiRefNet-V2 Lite improved difficult silhouettes, though its segmentation scores do not directly measure opacity.
+
+| Model | Warm CPU median | p95 |
+|---|---:|---:|
+| MODNet FP32 | 91.0 ms | 110.7 ms |
+| PP-MattingV2 | 43.1 ms | 62.6 ms |
+| BiRefNet Lite | 1,061.7 ms | 1,182.0 ms |
+| BiRefNet-V2 Lite | 2,197.8 ms | 2,514.4 ms |
+
+Ten inputs and 30 warm calls per graph on Apple M4 Pro, macOS ARM64, ONNX Runtime 1.32.0 with four CPU threads. Times cover inference only.
+
+[Visual findings](docs/research/modern-model-challengers.md) · [Raw timings](benchmarks/challengers.csv) · [Reproduce the study](benchmarks/challengers.py)
+
+## Performance
+
+The [verified model](docs/matting.md) is 25,888,640 bytes. The [existing banner benchmark](docs/banners.md#measurements) measured 1.02 s and 365.3 MiB peak RSS for a 1200 × 400 Points Pulse loop of 60 frames on Apple M4 Pro. Cinematic timings remain experimental.
+
+## Privacy
+
+Model acquisition is explicit. GitGhost checks the size and SHA-256 before caching the weights. Portrait processing stays on your machine.
+
+Base64 provides neither encryption nor anonymity. Sampled artwork cannot restore the complete file, but the person may still be recognizable. Keep private payloads out of public logs and repositories.
+
+## Python API
+
+Reuse a matte across multiple renders without writing an intermediate image.
+
+```python
+from pathlib import Path
+from gitghost.matting import PortraitMatte
+from gitghost.rendering import RenderOptions, Style, render
+
+photo, alpha = PortraitMatte().matte(Path("portrait.jpg"))
+art = render(photo, alpha, RenderOptions(style=Style.POINTS, seed=42))
+art.save("points.png")
+```
+
+## Documentation
+
+[Matting](docs/matting.md) · [Rendering](docs/rendering.md) · [Motion](docs/motion.md) · [Banners](docs/banners.md) · [Model research](docs/research/portrait-segmentation.md) · [Benchmarks](benchmarks/)
+
+## Roadmap
+
+Validate Cinematic across more portraits and platforms, then profile export time and memory before release. [Detailed roadmap](docs/roadmap.md)
+
+## Contributing and license
+
+Read the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). For visual changes, include a reusable input, seed and comparison.
+
+GitGhost code uses the [Apache License 2.0](LICENSE). Thanks to the MODNet authors and the [Space Grotesk project](src/gitghost/fonts/OFL.txt). The [stock photograph and derived artwork](docs/assets/CREDITS.md) have separate terms. The model pictured has no stated affiliation with GitGhost.

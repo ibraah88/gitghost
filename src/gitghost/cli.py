@@ -8,6 +8,8 @@ import typer
 from PIL import Image
 
 from gitghost import __version__
+from gitghost.banner import BannerOptions, Layout
+from gitghost.banner import generate as generate_banner
 from gitghost.model import download_model
 from gitghost.motion import AnimationOptions, Effect, Motion, save_gif
 from gitghost.rendering import RenderOptions, Style, extract_features, render, sample
@@ -144,6 +146,46 @@ def animate(
         image, alpha = PortraitMatte().matte(portrait)
         particles = sample(extract_features(image, alpha, options))
         save_gif(Motion(particles, timing), output)
+    except (ValueError, OSError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Saved {output}")
+
+
+@app.command()
+def generate(
+    portrait: Path,
+    output: Annotated[
+        Path, typer.Option("--output", "-o", help="New .png or .gif file.")
+    ],
+    name: Annotated[str, typer.Option(help="Required except for artwork.")] = "",
+    subtitle: str = "",
+    tagline: str = "",
+    layout: Layout = Layout.DEVELOPER,
+    style: Style = Style.MATRIX,
+    motion: Annotated[
+        Effect | None,
+        typer.Option(
+            help="GIF only. Defaults to Ghost for Matrix and Pulse for Points."
+        ),
+    ] = None,
+    width: Annotated[
+        int, typer.Option(help="720–1600 px, aspect ratio 2.5:1 to 4:1.")
+    ] = 1200,
+    height: Annotated[int, typer.Option(help="240–540 px.")] = 400,
+    seed: int = 42,
+    foreground: str = RenderOptions.foreground,
+    background: str = RenderOptions.background,
+) -> None:
+    """Create a personalized static PNG or looping GIF banner."""
+    try:
+        generate_banner(
+            portrait,
+            output,
+            BannerOptions(name, subtitle, tagline, layout, width, height),
+            RenderOptions(style, seed, foreground=foreground, background=background),
+            AnimationOptions(motion) if motion else None,
+        )
     except (ValueError, OSError, RuntimeError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc

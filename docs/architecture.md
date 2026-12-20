@@ -18,7 +18,11 @@ The `animate` command samples once and reuses those same arrays for every
 phase of a [loop](motion.md). Motion changes positions, opacity or glyphs
 before each raster pass. The GIF writer streams indexed frames with one
 global palette. Static output converts the same indexed raster to RGB.
-Banner composition remains planned.
+The [banner command](banners.md) fits a portrait within its column and
+prepares typography once. It samples at higher resolution to retain small
+features, with extra room for Ghost. Each frame resizes the indexed light
+field before color mapping. PNG uses the full ramp. GIF stores text once,
+then writes only the changing area of the portrait with a fixed palette.
 
 ## Data flow
 
@@ -47,8 +51,8 @@ Periodic motion → Indexed rasterization → GIF
   seeded points or binary digits. Apply a two-scale glow and a color palette.
 - **Motion engine** — Compute particle positions from time and seeded parameters.
   Sample a loop over one period, excluding the duplicate endpoint.
-- **Composition engine (planned)** — Place each frame within the banner layout and
-  apply typography, margins and visual presets.
+- **Composition engine** — Place each frame within the banner layout and
+  apply typography, margins and motion clearance.
 - **Export pipeline** — Encode each frame with explicit timing and
   bound dimensions, duration and frame count.
 - **CLI and Python API** — Keep argument parsing, terminal output and exit

@@ -11,7 +11,14 @@ four seconds and 15 fps. Points uses `#49cfff`. The previews use the same
 
 ## Controls
 
-See the [CLI examples](../README.md#animate-a-portrait). The default style is
+After [setup](../README.md#quick-start), run a portrait animation locally.
+
+```bash
+uv run --offline gitghost animate portrait.jpg --style matrix --motion ghost -o ghost.gif
+uv run --offline gitghost animate portrait.jpg --style points --motion pulse -o pulse.gif
+```
+
+The default style is
 `matrix` with `--motion flow`. Use a new .gif path in an existing directory.
 After explicit model acquisition the entire command works offline.
 
@@ -102,8 +109,8 @@ Rasterization and GIF encoding dominate. Full frames make large files,
 especially at 1600 px. No output byte budget is enforced. Players may
 vary actual timing. Ghost can obscure small or off-center faces at peak
 dispersion. Strong backlighting can leave only a silhouette. Lower
-intensity helps preserve existing features. Banner layout, typography
-and export size optimization remain future work.
+intensity helps preserve existing features. For smaller profile graphics, use the
+[banner generator](banners.md). The standalone animator keeps full frames.
 
 ## Export size investigation
 
@@ -125,8 +132,8 @@ global header and trailer. They are not additional export modes.
 | Flow | 36.7% | 95.6% | 18.60 | 18.24 | 8.07 |
 | Pulse | 31.9% | 93.8% | 16.39 | 16.08 | 7.06 |
 
-For M4, measure at the actual banner dimensions first. Test a smaller
-fixed light ramp against facial contrast and glow banding. Compare
+The original M3 recommendations were to measure at banner dimensions, test a smaller
+fixed light ramp against facial contrast and glow banding and compare
 changed rectangles for Ghost and transparent unchanged pixels for the
 other styles, checking reconstruction and disposal across the loop.
 Set a file budget before trading away more detail or playback frames.

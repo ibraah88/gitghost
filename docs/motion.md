@@ -11,7 +11,14 @@ four seconds and 15 fps. Points uses `#49cfff`. The previews use the same
 
 ## Controls
 
-See the [CLI examples](../README.md#animate-a-portrait). The default style is
+After [setup](../README.md#quick-start), run a portrait animation locally.
+
+```bash
+uv run --offline gitghost animate portrait.jpg --style matrix --motion ghost -o ghost.gif
+uv run --offline gitghost animate portrait.jpg --style points --motion pulse -o pulse.gif
+```
+
+The default style is
 `matrix` with `--motion flow`. Use a new .gif path in an existing directory.
 After explicit model acquisition the entire command works offline.
 

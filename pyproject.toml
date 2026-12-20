@@ -29,3 +29,18 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pyright]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/gitghost/*.py",
+    "/src/gitghost/fonts/SpaceGrotesk.ttf",
+    "/src/gitghost/fonts/OFL.txt",
+    "/tests/*.py",
+    "/docs/assets/showcase/pair.jpg",
+    "/docs/assets/CREDITS.md",
+    "/docs/examples/watkins.jpg",
+    "/docs/rendering.md",
+    "/typings/**/*.pyi",
+    "/uv.lock",
+    "/.python-version",
+]

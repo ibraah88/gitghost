@@ -23,9 +23,9 @@ Defaults are 1080 × 360. Use the width, height and aspect limits below. The ren
 
 ## Cinematic measurements
 
-Use the command above with fresh output paths. The four measured inputs are the [project JPEG](assets/CREDITS.md), [studio portrait by Daniel & Hannah Snipes](https://www.pexels.com/photo/professional-headshot-of-smiling-businessman-30004315/), [daylight portrait by Ana Dala](https://www.pexels.com/photo/outdoor-portrait-of-a-curly-hair-woman-6927047/) and [raised arms by Adera Abdoulaye Dolo](https://www.pexels.com/photo/a-woman-posing-at-the-camera-6479512/), under the [Pexels license](https://www.pexels.com/license/). The original JPEGs are not bundled.
+Use the command above with fresh output paths. The four visual regression inputs are the [project JPEG](assets/CREDITS.md), [studio portrait by Daniel & Hannah Snipes](https://www.pexels.com/photo/professional-headshot-of-smiling-businessman-30004315/), [daylight portrait by Ana Dala](https://www.pexels.com/photo/outdoor-portrait-of-a-curly-hair-woman-6927047/) and [raised arms by Adera Abdoulaye Dolo](https://www.pexels.com/photo/a-woman-posing-at-the-camera-6479512/), under the [Pexels license](https://www.pexels.com/license/). The original JPEGs are not bundled.
 
-[End-to-end results](../README.md#performance) use one run per portrait. Measure from process start through exit with a monotonic clock and macOS child peak RSS in bytes divided by 1,048,576. The hero is 4,279,993 bytes. Timings exclude model acquisition and subsequent GIF verification. The older tables below cover Matrix and Points only.
+[End-to-end results](performance.md) use five fresh processes for the project portrait GIF. Measure from process start through exit with a monotonic clock and macOS child peak RSS in bytes divided by 1,048,576. The hero is 4,279,993 bytes. Timings exclude model acquisition and subsequent GIF verification. The older tables below cover Matrix and Points only.
 
 ## Matrix and Points
 

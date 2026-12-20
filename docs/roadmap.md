@@ -8,7 +8,8 @@ real model on Linux, Windows and macOS. The
 [inference decision](decisions/0001-local-inference-strategy.md) remains
 proposed. M2 [static rendering](rendering.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50550781620).
 M3 [motion and GIF export](motion.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50554230662).
-M4 [banner composition and optimized export](banners.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50644522520). Cinematic adds sampled Base64 portraits and is validated locally. Hosted validation of the new style is pending. M5 and M6 are planned. Model weights are acquired separately.
+M4 [banner composition and optimized export](banners.md) passed [hosted CI](https://github.com/ibraah88/gitghost/actions/runs/50644522520). The [Cinematic baseline](https://github.com/ibraah88/gitghost/actions/runs/50646179657) passed on all three platforms.
+M5 [performance engineering and production robustness](performance.md) is complete. M6 is planned. Model weights are acquired separately.
 
 | Milestone | Scope |
 |---|---|

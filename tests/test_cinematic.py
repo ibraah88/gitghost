@@ -155,3 +155,74 @@ def test_indexed_export_matches_tiles(tmp_path: Path) -> None:
             expected = Image.new("L", canvas.size)
             expected.paste(tile, (5, 2))
             assert gif.convert("RGB").tobytes() == expected.convert("RGB").tobytes()
+
+
+def test_still_matches_stationary_phases() -> None:
+    rgb = np.full((360, 400, 3), 0.4, np.float32)
+    alpha = np.ones((360, 400), np.float32)
+    scene = Cinematic(rgb, alpha, b"YWJj", 42)
+    for t in (*range(8, 33), *range(90, 109)):
+        x, y, drift = scene.motion(t)
+        np.testing.assert_array_equal(x, scene.x)
+        np.testing.assert_array_equal(y, scene.y)
+        assert not drift.any()
+
+
+def test_source_size_change(tmp_path: Path) -> None:
+    src = tmp_path / "input.jpg"
+    src.write_bytes(b"partial")
+    with (
+        patch("gitghost.cinematic.os.fstat") as stat,
+        patch("gitghost.cinematic.PortraitMatte") as engine,
+    ):
+        stat.return_value.st_size = 8
+        with pytest.raises(ValueError, match="size changed"):
+            generate_cinematic(src, tmp_path / "out.gif", BannerOptions("Test"))
+        engine.assert_not_called()
+
+
+def test_missing_input(tmp_path: Path) -> None:
+    with patch("gitghost.cinematic.PortraitMatte") as engine:
+        result = CliRunner().invoke(
+            app,
+            [
+                "generate",
+                str(tmp_path / "missing.png"),
+                "--style",
+                "cinematic",
+                "--name",
+                "Demo",
+                "-o",
+                str(tmp_path / "result.gif"),
+            ],
+        )
+        assert result.exit_code == 1 and "missing.png" in result.output
+        engine.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+def test_disk_full_during_export(tmp_path: Path) -> None:
+    import errno
+
+    from gitghost.banner_export import write_tiles
+
+    canvas = Image.new("P", (20, 14))
+    canvas.putpalette(bytes(768))
+    output = tmp_path / "render.gif"
+    tiles = [Image.new("L", canvas.size, i) for i in range(2)]
+    with (
+        patch.object(
+            GifImagePlugin,
+            "getdata",
+            side_effect=[[b"partial"], OSError(errno.ENOSPC, "No space left")],
+        ),
+        pytest.raises(OSError, match="No space"),
+    ):
+        write_tiles(output, canvas, (0, 0), tiles, 15)
+    assert not output.exists()
+    with (
+        patch.object(Path, "open", side_effect=PermissionError("Permission denied")),
+        pytest.raises(PermissionError),
+    ):
+        write_tiles(output, canvas, (0, 0), tiles, 15)
+    assert not output.exists()

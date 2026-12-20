@@ -1,12 +1,13 @@
 """Base64 portrait reconstruction in a bounded 552 × 360 design space."""
 
 import base64
+import os
 from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from gitghost.banner import (
     BannerOptions,
@@ -135,8 +136,7 @@ def _indices(length: int, rng: np.random.Generator) -> NDArray[np.uint32]:
     return result
 
 
-def _stamp(char: int, size: int) -> FloatArray:
-    font = banner_font(size * 4, 500)
+def _stamp(char: int, size: int, font: ImageFont.FreeTypeFont) -> FloatArray:
     bearing, t, r, b = font.getbbox(chr(char))
     mask = Image.new("L", (48, 48))
     ImageDraw.Draw(mask).text(
@@ -213,10 +213,10 @@ class Cinematic:
         self.chars.flags.writeable = False
         # Expand only nonempty strokes. Each stroke keeps its parent glyph ID.
         atlas = np.zeros((11, 128, 12, 12), np.float32)
-        for size, char in set(
-            zip(self.sizes.tolist(), self.chars.tolist(), strict=True)
-        ):
-            atlas[size, char] = _stamp(char, size)
+        for size in np.unique(self.sizes):
+            font = banner_font(int(size) * 4, 500)
+            for char in np.unique(self.chars[self.sizes == size]):
+                atlas[size, char] = _stamp(int(char), int(size), font)
         masks = atlas[self.sizes, self.chars]
         k, row, col = np.where(masks > 0.015)
         self.parent = k
@@ -272,11 +272,14 @@ class Cinematic:
         glow = _blur(q.clip(0, 1), 1.6)
         q = 1.12 * (1 - np.exp(-1.32 * q))
         rgb = np.array(background, dtype=np.float32)
+        highlights = q**3
         for j, (cyan, amber, white) in enumerate(
             [(83, 222, 107), (173, 169, 55), (212, 132, 25)]
         ):
             rgb[:, :, j] += (
-                q * (cyan + heat * (amber - cyan)) + q**3 * white + glow * cyan * 0.28
+                q * (cyan + heat * (amber - cyan))
+                + highlights * white
+                + glow * cyan * 0.28
             )
         return Image.fromarray(rgb.clip(0, 255).astype(np.uint8))
 
@@ -397,11 +400,12 @@ def _indexed(pic: Image.Image, palette: Image.Image) -> Image.Image:
 
 
 def _frame(
-    scene: Cinematic, t: int, base: Image.Image, photo: Image.Image
+    scene: Cinematic, t: int, base: Image.Image, photo: Image.Image, still: Image.Image
 ) -> Image.Image:
     if t <= 7 or t >= 109:
         return photo
-    digital = scene.digital(t, base)
+    # All drift is zero through frame 32 and from frame 90 onward.
+    digital = scene.digital(t, base) if 32 < t < 90 else still
     if 23 <= t <= 93:
         return digital
     phase = (t - 7) / 16 if t < 23 else (109 - t) / 16
@@ -422,9 +426,15 @@ def generate_cinematic(
     left = w - tile_width
     canvas = _canvas(options, left)
     with portrait.open("rb") as stream:
-        raw = stream.read(MAX_BYTES + 1)
-    if not raw or len(raw) > MAX_BYTES:
-        raise ValueError("Use a nonempty JPEG or PNG up to 64 MiB.")
+        # A fixed 64 MiB read allocates the entire limit even for small files.
+        size = os.fstat(stream.fileno()).st_size
+        if not 0 < size <= MAX_BYTES:
+            raise ValueError("Use a nonempty JPEG or PNG up to 64 MiB.")
+        raw = stream.read(size + 1)
+        if len(raw) != size:
+            raise ValueError(
+                "Image size changed while reading. Retry with a stable file."
+            )
     image, alpha = PortraitMatte().matte(BytesIO(raw))
     rgb, mask = _portrait(image, alpha)
     del image, alpha
@@ -442,8 +452,10 @@ def generate_cinematic(
         Image.fromarray(np.uint8(mask * 255 + 0.5)),
     )
 
+    still = scene.digital(26, base)
+
     def tile(t: int) -> Image.Image:
-        pic = _frame(scene, t, base, photo)
+        pic = _frame(scene, t, base, photo, still)
         width = round(h * 552 / 360)
         if pic.size != (width, h):
             pic = pic.resize((width, h), Image.Resampling.LANCZOS)

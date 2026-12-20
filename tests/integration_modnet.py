@@ -148,12 +148,12 @@ def test_real_banner(tmp_path: Path) -> None:
 
 
 def test_cinematic_offline(tmp_path: Path) -> None:
-    path = tmp_path / "photo.png"
+    path = tmp_path / "portrait été 画像.png"
     with Image.open(
         Path(__file__).resolve().parents[1] / "docs/assets/showcase/pair.jpg"
     ) as pair:
         pair.crop((0, 0, 400, 360)).save(path)
-    output = tmp_path / "banner.gif"
+    output = tmp_path / "bannière 画像.gif"
     args = [
         "generate",
         str(path),

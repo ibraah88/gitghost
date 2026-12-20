@@ -87,7 +87,7 @@ These paths meet in a particle system. Larger letters carry the contours. Microg
 | Pillow and GIF encoding | A shared indexed palette limits colors. Differential encoding stores changes between frames while the type stays fixed. |
 | Typer, uv and Hatchling | Typer parses CLI options, uv resolves the locked environment and Hatchling builds the package. |
 | Pyright, Ruff and pytest | Strict type checking, linting and tests cover glyph identity, motion and decoded output. |
-| GitHub Actions | Linux, macOS and Windows jobs exercise the packaged project, including real-model tests. Cinematic has been validated locally. |
+| GitHub Actions | Linux, macOS and Windows jobs exercise the packaged project, including real-model tests. The installed wheel also runs an offline Cinematic test in CI. |
 
 The sampler gives bright edges more chances to receive a glyph. It compensates for differences in ink coverage between narrow and wide letters. Subpixel positioning distributes each stroke over neighboring pixels. A seed fixes the particle layout and the motion at each phase of the loop.
 
@@ -116,14 +116,9 @@ Ten inputs and 30 warm calls per graph on Apple M4 Pro, macOS ARM64, ONNX Runtim
 
 **Cinematic · 1080 × 360 · 6,000 glyphs · 120 frames · 15 fps · 8 s**
 
-| Input | CLI wall time | Peak process RSS | GIF |
-|---|---:|---:|---:|
-| Project portrait | 1.540 s | 449.0 MiB | 4.280 MB |
-| Studio | 1.318 s | 447.3 MiB | 4.050 MB |
-| Daylight | 1.347 s | 448.0 MiB | 4.211 MB |
-| Raised arms and textured hair | 1.336 s | 450.3 MiB | 4.995 MB |
+The project banner took **0.894 s** to generate on an Apple M4 Pro, down from 1.276 s on the same input. The output remained byte-identical at **4,279,993 bytes**. Median peak process memory was 442.1 MiB.
 
-One fresh CLI process per image on Apple M4 Pro, macOS ARM64, Python 3.12 and ONNX Runtime 1.32.0 CPU. Times include initialization, inference and export with the [25,888,640-byte model](docs/matting.md) already cached. These four runs establish no universal speed or file-size guarantee. [Method and sources](docs/banners.md#cinematic-measurements)
+These are medians of five fresh CLI processes on macOS ARM64, Python 3.12 and ONNX Runtime 1.32.0 CPU with the [verified model](docs/matting.md) already cached. Other portraits and machines will vary. See the [complete measurements and reproduction commands](docs/performance.md).
 
 ## Privacy and offline execution
 
@@ -151,7 +146,7 @@ generate_cinematic(Path("portrait.jpg"), Path("portrait.gif"), options, seed=42)
 
 ## Roadmap
 
-Validate Cinematic across more portraits and platforms, then profile export time and memory before release. [Detailed roadmap](docs/roadmap.md)
+See the [M5 performance results](docs/performance.md) and [detailed roadmap](docs/roadmap.md).
 
 ## Contributing
 

@@ -84,3 +84,20 @@ def test_16bit_transparency_key(tmp_path: Path) -> None:
         path, transparency=32768
     )
     assert load_image(path).getchannel("A").tobytes() == bytes([255, 0, 255])
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_truncated_image(tmp_path: Path, kind: str) -> None:
+    path = tmp_path / "damaged"
+    Image.new("RGB", (64, 64), "orange").save(path, kind)
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) // 2])
+    with pytest.raises(ValueError, match="Cannot read image"):
+        load_image(path)
+
+
+def test_invalid_exif(tmp_path: Path) -> None:
+    path = tmp_path / "metadata.png"
+    Image.new("RGB", (16, 16)).save(path, exif=b"Exif\0\0garbage")
+    with pytest.raises(ValueError, match="Cannot read image"):
+        load_image(path)

@@ -46,6 +46,11 @@ jobs:
           python_version=$(cat .python-version)
           workdir=$(mktemp -d)
           cp dist/*.whl "$workdir/"
+          mkdir -p "$workdir/tests" "$workdir/docs/assets/showcase"
+          cp tests/integration_modnet.py "$workdir/tests/"
+          cp docs/assets/showcase/pair.jpg "$workdir/docs/assets/showcase/"
           cd "$workdir"
           uv run --isolated --no-project --python "$python_version" --with ./*.whl gitghost --version
           uv run --isolated --no-project --python "$python_version" --with ./*.whl gitghost --help
+          uv run --isolated --no-project --python "$python_version" --with ./*.whl python -m gitghost --version
+          uv run --isolated --no-project --python "$python_version" --with ./*.whl --with pytest python -m pytest tests/integration_modnet.py::test_cinematic_offline
